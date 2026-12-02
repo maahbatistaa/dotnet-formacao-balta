@@ -203,3 +203,26 @@
 - Permite registrar ambos (1 e 2)
 - Porém não permite duplicar (2 e 2 por exemplo)
 - Único (Interface e implementação)
+
+## Formas de resolver dependências
+
+### Resolvendo dependências
+
+- Construtor
+- Na assinatura do método
+- No program
+- No HttpContext
+
+### No constructor
+
+- Private readonly?
+  - Qual a diferença de const?
+
+### FromServices
+
+- Obtém direto dos serviços
+- No .NET 7 não precisa mais especificar _[FromServices]_
+
+### Via HttpContext
+
+- Podemos "recuperar" os serviços registrados utilizando o _HttpContext_
