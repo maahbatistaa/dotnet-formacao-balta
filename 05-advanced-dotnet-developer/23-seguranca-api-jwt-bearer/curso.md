@@ -34,3 +34,82 @@
 - Exeistem servidores _OIDCs_ prontos como o _Identity Server_ ou o _Keycloak_, ambos fornecem uma ótima implementação e são completos em recursos
 - Resumindo, se o alta.io tivesse uma implementação do _OIDC_, você poderia adicionar um botão _Login com balta_ em seu site.
 - Como o custo e risco de manter um _OIDC_ próprio são altos, a recomendação é sempre começar do mais básico, implementando autenticação _oAuth_ com _JWT_
+
+## O que é autorização
+
+### O que é autorização?
+
+- Se autenticação diz _quem você é_, _autorização diz o que você pode fazer_
+- São os famosos _Roles_ ou Perfis, e que no ASP.NET se estendem para políticas (_Policies_) e afirmações (_Claims_)
+- Enquanto a autenticação segue em diversas vezes uma _padronização_
+- _A autorização não tem necessariamente uma regra_
+- Eu mesmo já fiz semanas onde ao invés de _Roles_ utilizávamos _Tags_
+- _De qualquer forma, a ideia aqui é, sabendo que o "xyz@balta.io" é o "André Baltieri", o que ele pode fazer dentro deste sistema_
+- Note que estamos falando _DESTE_ sistema, pois a autorização varia muito, inclusive entre módulos, páginas e ate mesmo botões
+- Podem haver páginas no sistema que eu posso ver, mas não posso editar e a autorização precisa tratar tudo isto.
+- Na maioria dos casos também, a autorização é _CUMULATIVA_ ou seja, eu posso ter vários perfis como "admin", "employee", "sales" e cada um deles ter funções distintas que são acumuladas
+
+## Autenticação e Autorização em APIs
+
+### Autenticação e Autorização em APIs
+
+- Como você ja deve imaginar, tudo começa na API, visto que a segurança no lado do cliente é sempre fraca, todo o processo deve rodar no servidor.
+- Armazenar um usuário e seus perfis é uma tarefa relativamente simples, incluindo ler esta dados e enviar para tela, o problema está no armazenamento destes dados do outro lado.
+- Deixa eu te explicar melhor, em APIs _nós nunca ficamos autenticados ou autorizados_, a cada requisição este processo é feito
+- _Isto se repete para toda requisição_
+- Existe um motivo para isto, e até um tempo atras, utilizávamos _sessão_ para manter eses dados em memória, e o usuário permanecer conectado.
+- Com a distribuição das aplicações em diferentes servidores, manter o usuário conectado _não é algo viável_, pois os _servidores não compartilham memória_
+- Estão imagina que você acessou o site do balta.io agora e fez o login, o servidor armazenou seus dados de login em _memória_ e você está agora visualizando uma aula com _10 minutos de duração_
+- Após terminar de ver a aula, você clica no botão concluir, porém, o servidor que você se autenticou previamente está _ocupado_.
+- _Neste momento entra em ação o Load Balancer ou balanceador de carga_
+- Ele rapidamente identifica que existe outro servidor do balta.io e que está _livre_, desocupado, então manda sua requisição para lá.
+- Como os servidores _não compartilham memória_, logo, você não está autenticado neste servidor e sua requisição falha com o erro 401.
+- Mudando o cenário para autenticação que temos hoje, onde _a cada requisição você precisa se autenticar_, este erro deixa de acontecer.
+- Neste modelo, geramos um Token de acesso, baseado em uma _chave privada que só o servidor tem_ (Ela tem que ser comum entre os servidores) e então a cada requisição, o Frontend envia este token.
+- Com o Token em mão, como temos a chave privada, conseguimos _desencriptar_ ele e obter os valores do usuário (E quaisquer outros valores que ele tenha)
+- Você pode também armazenar os Tokens para uma maior validação, mais isto implica em pelo menos _uma requisição no banco de dados_ a cada requisição autenticada que sua API recebe
+
+## Onde armazenar o Token
+
+### Onde armazenar o Token?
+
+- Não faz sentido!! Foi a primeira coisa que pensei quando vi que os tokens devem ser armazenados pelo Frontend e enviados a cada requisição
+- mas deixa eu te explicar melhor este processo
+- Se precisamos enviar o token a cada requisição, já que não ficamos autenticados na API, precisamos armazená-los em algum lugar
+- _MAS ONDE?_
+
+### Session Storage
+
+```javascript
+sessionStorage.setItem("chave", "valor"); // Salva um valor
+sessionStorage.getItem("chave"); // Lê um valor salvo
+sessionStorage.removeItem("chave"); // Remove um item
+sessionStorage.clear(); // Limpa todos os dados
+```
+
+### Local Storage
+
+```javascript
+localStorage.setItem("chave", "valor"); // Salva um valor
+localStorage.getItem("chave"); // Lê um valor salvo
+localStorage.removeItem("chave"); // Remove um item
+localStorage.clear(); // Limpa todos os dados
+```
+
+### Cookies
+
+- Os Cookies são _automaticamente anexados_ nos cabeçalhos das requisições e alguns modelos de autenticação como as do ASP.NET MVC e ASP.NET Razor Pages _trabalham com Cookies_
+- É importante lembrar que ambos modelos citados acima _são diferentes_ do que estamos implementando aqui, por isso _Cookies_ fazem sentido para o cenário
+- De qualquer forma, tratar quando e como querer compartilhar o _Token_ de autenticação pelo _Local Storage_ é a _melhor opção_ para nosso cenário.
+
+### Domínios e Sub Domínios
+
+- É importante lembrar também que o armazenamento local (_Session e Local_) são baseados nos domínios e/ou sub domínios*, o que significa que informações persistidas nas sessões do site *balta.io* por exemplo, não serão visíveis nas sessões dentro do site *microsoft.com\*
+- Desta forma, _não temos como compartilhar informações_ entre storages de diferentes domínios ou sub domínios.
+- No caso dos _Cookies_, existem políticas que permitem estas trocas de informações, recursos como _Same site_ e troca de origem, desde que atribuidos de forma correta e consciente, tornam o Cookie uma ótima opção para _Single Sing On_ por exemplo.
+
+### Banco de Dados
+
+- Sim, existe um banco de dados que roda dentro do Browser, chamado _IndexDb_ e usando o _Blazor WASM_ conseguimos até rodar o _SQLite_ no Browser.
+- De qualquer forma, as restrições são as mesmas do _Local Storage_, eles duram até serem removidos mas com a vantagem de armazenar mais informações (Tamanho em disco).
+- Como no nosso caso, precisamos apenas de uma chave e valor e o _Local Storage_ nos oferece até _200MB_ (Isto varia de acordo com o Browser), podemos novamente ficar com o _Local Storage que é mais fácil, leve e simples_.
