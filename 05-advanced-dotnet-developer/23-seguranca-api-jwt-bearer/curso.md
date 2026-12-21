@@ -113,3 +113,88 @@ localStorage.clear(); // Limpa todos os dados
 - Sim, existe um banco de dados que roda dentro do Browser, chamado _IndexDb_ e usando o _Blazor WASM_ conseguimos até rodar o _SQLite_ no Browser.
 - De qualquer forma, as restrições são as mesmas do _Local Storage_, eles duram até serem removidos mas com a vantagem de armazenar mais informações (Tamanho em disco).
 - Como no nosso caso, precisamos apenas de uma chave e valor e o _Local Storage_ nos oferece até _200MB_ (Isto varia de acordo com o Browser), podemos novamente ficar com o _Local Storage que é mais fácil, leve e simples_.
+
+## O que é JWT?
+
+### O que é JWT?
+
+- Então você está me dizendo que eu vou armazenar um Token em um local onde o usuário (ou outra pessoa) _pode ir lá e visualizar?_
+- Isto mesmo, os Token são como _chaves de acesso_, como informações e uma duração, ou seja, se alguém obter seu Token, ele pode "_impersonar_" ou fingir que é você.
+- Por isso a _segurança física_ é a primeira e mais importante etapa que temos.
+- Se alguém tem acesso ao seu Browser, fisicamente (ou remotamente) ele pode ver seu _Token_
+- Na verdade, este seria o _menor dos seus problemas_, já que os dados de navegação são armazenados localmente, ou seja, todas as suas sessões estão em um arquivo.
+- Basta copiar este arquivo da sua máquina para a minha e pronto, _estarei logado com todas as suas sessões_
+- _Por este motivo frequentemente somos recomendados a não clicar em links suspeitos, visto que uma simples cópia expõe todas as suas informações_.
+- Mas voltando aos Tokens, embora você possa armazenar uma chave/valor no LocalStorage, é legal _encriptar_ essas informações, correto?
+- Desta forma, se alguém roubar seu Token, não verá nada além de uma _Hash_.
+- Como este processo é algo _comum entre as aplicações e APIs_ criou-se um padrão chamado _JWT_ (pronuncia-se JÓT), que é asigla para Json Web Token
+- Ao desencriptar esse Token, temos como resultado os seguintes JSON:
+
+```json
+{
+  "alg": "HS256",
+  "typ": "JWT"
+},
+{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "iat": 1516239022
+}
+```
+
+- Se você notar, o Token contém "." para segmentar suas regioes e o mesmo é dividido em três partes principais.
+- A primeira parte, é chamado de Header ou cabeçalho, que define o algoritmo utilizado na encriptação e o tipo do Token, no nosso caso, JWT.
+- Quando _desencriptamos_ ela, temos o seguinte JSON como resultado:
+
+```json
+{
+  "alg": "HS256",
+  "typ": "JWT"
+}
+```
+
+- Podemos _mudar estes valores_, incluindo o algoritmo e assim teremos valores diferentes. No caso, mudando de _HS256_ para _HS384_, teremos o seguinte Hash e Header
+
+```json
+//eyJhbGciOiJIUzM4NCIsInR5cCI6IkpXVCJ9
+{
+  "alg": "HS384",
+  "typ": "JWT"
+}
+```
+
+- _O mais comum e recomendado até o momento da escrita deste artigo é o HS256, ele balanceia performance e segurança. Quanto mais alta a encriptação, mais reprocessamento ela requer._
+- O segundo item, é o _Payload_ ou carga, que são informações que podemos incluir no Token com algumas ressalvas.
+
+```json
+{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "admin": true,
+  "iat": 1516239022
+}
+```
+
+- Assim como nos _Headers_ o _Payload_ também varia de acordo com a quantidde de informações que colocamos nele. Ao incluirmos a informação "premium"temos um outro valor sendo gerado.
+
+```json
+{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "admin": true,
+  "premium": true,
+  "iat": 1516239022
+}
+```
+
+- Por fim, temos a parte que representa a *assinatura* do Token, que só existe no lado do servidor.
+Em resumo o que temos é uma encriptaçã0 *SHA256* de três itens convertidos para *Base64*, um codigo simples assim:
+```json
+HMACSHA256(
+  base64UrlEncode(header) + "." +
+  base64UrlEncode(payload), 
+  "MINHA CHAVE SECRETA"
+)
+```
+
+- *Então quer dizer que, além de salvar o Token eu ainda posso visualizar ele? Sim, tem sites como o jwt.io que te permitem visualizar tudo que um token contem. 
