@@ -187,14 +187,15 @@ localStorage.clear(); // Limpa todos os dados
 }
 ```
 
-- Por fim, temos a parte que representa a *assinatura* do Token, que só existe no lado do servidor.
-Em resumo o que temos é uma encriptaçã0 *SHA256* de três itens convertidos para *Base64*, um codigo simples assim:
+- Por fim, temos a parte que representa a _assinatura_ do Token, que só existe no lado do servidor.
+  Em resumo o que temos é uma encriptaçã0 _SHA256_ de três itens convertidos para _Base64_, um codigo simples assim:
+
 ```json
 HMACSHA256(
   base64UrlEncode(header) + "." +
-  base64UrlEncode(payload), 
+  base64UrlEncode(payload),
   "MINHA CHAVE SECRETA"
 )
 ```
 
-- *Então quer dizer que, além de salvar o Token eu ainda posso visualizar ele? Sim, tem sites como o jwt.io que te permitem visualizar tudo que um token contem. 
+- _Então quer dizer que, além de salvar o Token eu ainda posso visualizar ele? Sim, tem sites como o jwt.io que te permitem visualizar tudo que um token contem._
