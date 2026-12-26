@@ -199,3 +199,48 @@ HMACSHA256(
 ```
 
 - _Então quer dizer que, além de salvar o Token eu ainda posso visualizar ele? Sim, tem sites como o jwt.io que te permitem visualizar tudo que um token contem._
+
+## Entendendo Payload e assinatura do Token
+
+### Payloads e Assinaturas
+
+- Muita calma nessa hora! _É possível sim mudar um Token_, mas para isto é necessário uma _chave privada_, que somente o servidor deve conter.
+- _Se o token for gerado com qualquer outra chave, diferente da qual foi gerada, o mesmo é invalido. Isto é o que torna os Tokens seguros em relações as mudanças_
+- Então não importa se o Token foi alterado no cliente ou mesmo no _meio do caminho_, se ele não for re-gerado com a _chave privada_ (Que só o servidor deve conhecer) ele será inválido
+
+> Man in the Middle
+>
+> Existe um ataque comum chamado "Homem no meio" que basicamente intercepta a comunicação entre o cliente e o servidor e rouba informações ou modifica elas
+
+### Não armazene valores sensíveis no Payload
+
+- Outro ponto importantíssimo é sobre o _uso do Payload_. Embora você possa adicionar qualquer informação que deseja nele, _não é recomendado trafegar informações sensíveis ali._
+- Cartão de crédito, telefone, endereço ou qualquer informação que comprometa os dados do seu usuário, _devem ser mantidos apenas no servidor_
+- Em suma, tendo o E-mail ou ID do usuário no Payload já basta. Com essas informações você pode _consultar o que quiser sobre ele_
+
+### Tempo de vida do JWT
+
+- Uma recomendação e padrão dos JWTs é contar no Payload a informação "_iat_" que significa "_Issued At_" ou "_Gerado em_", que nada mais é do que um timestamp da data/hora que o Token foi gerado.
+- Desta forma, podemos criar uma validação para o Token, dizendo que o mesmo _só pode existir por X tempo_. Assim, se um Token for roubado, ele só vai ser _útil durante X dias ou horas_, passando isto ele se torna inválido.
+
+```json
+{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "iat": 1516239022
+}
+```
+
+- _Dependendo do sistema este tempo de expiração pode variar, mas em geral, ele não deve ser tão curto a ponto de incomodar o usuário, que precisará se autenticar o tempo todo, nem tão longo que alguém possa roubar e usar por meses_
+
+## Refresh Token
+
+### Refresh Token
+
+- Caso opte pelo uso de um tempo reduzido no tempo de vida dos Tokens, uma ótima alternativa é o uso dos _Refresh Tokens_
+- Sempre que gerar um Token para o usuário, gere uma _chave aleatória junto_, encriptada e dado o Token anteriror e mais esta nova chave, _um novo Token pode ser gerado_
+- No caso, é interessante gerar este novo Token em um _intervalo menor que a expiração do Token principal_, desta forma, o usuário sempre mantém a sessão ativa.
+- Em adicional, você pode optar por _não gerar um novo Token_ caso o _anterior já tenha expirado_, isto varia bastante incluindo a base em relação tempo de vida do Token.
+- Em resumo, supondo que meu Token expira em 2 horas, como eu sei o quanto ele dura e quando foi emitido _posso me prontificar e já gerar um novo Token_ (Refresh) desde que a chave do Refresh Token tenha sido enviada junto.
+- Caso meu Token _já tenha expirado_, mas há menos de 2 horas, podemos manter o processo acima e também gerar o Token (Refresh)
+- Caso meu Token tenha _expirado há mais de 2 horas_, ai não tem jeito, o usuário precisa se autenticar novamente
